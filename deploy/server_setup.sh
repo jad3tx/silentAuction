@@ -211,8 +211,9 @@ echo " OpenAuction is installed: $(grep -m1 '^SITE_URL=' "$ENV_FILE" | cut -d= -
 echo " Settings (email etc.): $ENV_FILE   then: systemctl restart $APP"
 echo "================================================================"
 if [[ -n "$GENERATED_KEY" ]]; then
-  IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
-  PORT="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"; PORT="${PORT:-22}"
+  IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}' || true)"
+  # (|| true: under pipefail, awk exiting early makes sshd -T "fail" and set -e would abort here)
+  PORT="$(sshd -T 2>/dev/null | awk '/^port /{print $2}' | head -1 || true)"; PORT="${PORT:-22}"
   cat <<SECRETS
 
 To turn on automatic deploys, add these 5 secrets in GitHub:
