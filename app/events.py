@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .auth import normalize_email
 from .extensions import db
-from .models import Event, EventMember, Item, User, event_totals
+from .models import Event, EventMember, Item, User, event_totals, utcnow
 from .money import fmt_money, parse_int, parse_money, parse_rate
 from .permissions import event_access
 
@@ -132,6 +132,10 @@ def set_status(event_id):
     if status not in Event.STATUSES:
         abort(400)
     event.status = status
+    if status == "closed" and event.bidding_closed_at is None:
+        event.bidding_closed_at = utcnow()
+    elif status in ("setup", "bidding"):
+        event.bidding_closed_at = None  # reopened: the clock restarts at the next close
     db.session.commit()
     flash(f"Event is now: {event.status_label}.", "success")
     return redirect(url_for("events.overview", event_id=event.id))

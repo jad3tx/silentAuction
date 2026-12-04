@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat %}
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat with context %}
 {% block title %}{{ event.name }} · {{ site_name }}{% endblock %}
 {% block content %}
 {{ event_nav(event, member, 'overview') }}

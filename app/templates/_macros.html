@@ -13,8 +13,10 @@
   </div>
 </div>
 <nav class="tabs no-print">
+  {% if member.role != 'observer' %}
   <a href="{{ url_for('events.overview', event_id=event.id) }}" class="{{ 'active' if active=='overview' }}">Overview</a>
   <a href="{{ url_for('events.items', event_id=event.id) }}" class="{{ 'active' if active=='items' }}">Items</a>
+  {% endif %}
   {% if member.can_manage %}
     <a href="{{ url_for('events.people', event_id=event.id) }}" class="{{ 'active' if active=='people' }}">People</a>
   {% endif %}
@@ -25,6 +27,9 @@
     <a href="{{ url_for('closeout.checkout', event_id=event.id) }}" class="{{ 'active' if active=='checkout' }}">Checkout</a>
     <a href="{{ url_for('closeout.pickup', event_id=event.id) }}" class="{{ 'active' if active=='pickup' }}">Pickup</a>
     <a href="{{ url_for('closeout.payments', event_id=event.id) }}" class="{{ 'active' if active=='payments' }}">Payments</a>
+  {% endif %}
+  {% if member.can_manage or current_user.is_superuser %}
+    <a href="{{ url_for('reports.event_page', event_id=event.id) }}" class="{{ 'active' if active=='analytics' }}">Analytics</a>
   {% endif %}
   {% if member.can_manage %}
     <a href="{{ url_for('events.edit_event', event_id=event.id) }}" class="{{ 'active' if active=='settings' }}">Settings</a>

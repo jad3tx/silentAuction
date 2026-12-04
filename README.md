@@ -15,7 +15,15 @@ A small, self-hosted web app for running charity **silent auctions**: from setup
 5. **Enter winners.** Several volunteers can work at once, typing *item #, bidder #, amount* into a keyboard-fast grid. The item title and bidder name appear as they type, and duplicates and typos are flagged. Rows with problems are kept on screen to fix and resave. Everything else is saved. Rows that haven't been saved yet are kept in the browser, so a Wi-Fi drop doesn't lose them.
 6. **Checkout.** A bidder gives their number (or their name), and the screen shows every item they won with subtotal, tax, and total. The volunteer records how they paid (cash, check, card, or other, plus an optional reference) and the receipt is **emailed** to the bidder. A "waiting to pay" list shows who still owes. Two stations can never charge the same items twice.
 7. **Pickup.** At the pickup table, a volunteer looks up the bidder and sees a large **PAID** / **NOT PAID** banner with the item list, then checks items off as they're handed over. Unpaid items can't be released. A "paid, not collected" list shows what's left at the end of the night.
-8. **Payments and results.** These pages show totals by payment method, tax collected, items with no winner, and won-but-unpaid items. Managers can void a payment that was recorded by mistake.
+8. **Analytics.** Each event's managers get an **Analytics** tab with these numbers:
+   - **Money:** winning bids, collected, still owed, and tax.
+   - **Sales:** sell-through, the average and median winning bid, and how bids compare with fair market value.
+   - **Checkout pace:** how quickly payments came in after bidding closed.
+   - **Rankings:** results by table, top items, top bidders, donors, and unsold items.
+   - **Export:** an item-level CSV.
+
+   **Super users** also get a **Reports** page covering every event on the site. It has date and organization filters, a per-event comparison, repeat bidders, top donors, tax-free days used per organization each year, and a CSV export.
+9. **Payments and results.** These pages show totals by payment method, tax collected, items with no winner, and won-but-unpaid items. Managers can void a payment that was recorded by mistake.
 
 ### Sales tax
 
@@ -78,6 +86,15 @@ secrets.env (your laptop)
    It adds its own nginx site and never touches other sites on the VPS (it never removes nginx's `default` site).
 
 After that, **every push to `main` runs the tests and deploys automatically.** Each deploy takes a database backup and runs migrations.
+
+### Making someone a super user
+
+Super users can see analytics for every event and the cross-event **Reports** page. The account must already be registered on the site. On the server, as root:
+
+```bash
+cd /opt/openauction && sudo -u deploy OPENAUCTION_ENV_FILE=/etc/openauction/app.env FLASK_APP=wsgi.py \
+  .venv/bin/flask set-superuser you@example.com          # add --off to remove
+```
 
 ### Everyday commands
 

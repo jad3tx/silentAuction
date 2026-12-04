@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import event_nav, stat %}
+{% extends "base.html" %}{% from "_macros.html" import event_nav, stat with context %}
 {% block title %}Payments · {{ event.name }}{% endblock %}
 {% block content %}
 {{ event_nav(event, member, 'payments') }}

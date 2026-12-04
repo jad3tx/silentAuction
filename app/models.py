@@ -17,6 +17,7 @@ class User(UserMixin, db.Model):
     name = db.Column(db.String(120), nullable=False)
     phone = db.Column(db.String(40))
     password_hash = db.Column(db.String(255), nullable=False)
+    is_superuser = db.Column(db.Boolean, default=False, nullable=False, server_default="0")
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     memberships = db.relationship("EventMember", back_populates="user", lazy="dynamic")
@@ -58,6 +59,7 @@ class Event(db.Model):
     tax_exempt = db.Column(db.Boolean, default=False, nullable=False)  # designated tax-free day
     next_bidder_number = db.Column(db.Integer, default=101, nullable=False)
     receipt_footer = db.Column(db.Text)
+    bidding_closed_at = db.Column(db.DateTime)  # set when status first moves to "closed"
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     owner = db.relationship("User")
