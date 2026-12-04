@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from statistics import median
 
-from .models import Event, Payment, User
+from .models import Bid, Event, Item, Payment, User
 
 
 def _pct(part, whole):
@@ -106,6 +106,9 @@ def event_analytics(event):
         methods[p.method] += p.total_cents
 
     picked = sum(1 for w in paid_wins if w.picked_up_at)
+    digital_bids = Bid.query.join(Item).filter(Item.event_id == event.id)
+    bids_placed = digital_bids.count()
+    bidders_bidding = digital_bids.with_entities(Bid.member_id).distinct().count()
     winners = {w.member_id for w in wins}
 
     return {
@@ -127,6 +130,9 @@ def event_analytics(event):
         "bidders_won": len(winners),
         "participation": _pct(len(winners), len(bidders)),
         "payments": len(payments),
+        "bids_placed": bids_placed,
+        "bidders_bidding": bidders_bidding,
+        "bids_per_item": round(bids_placed / len(items), 1) if items else None,
         "methods": [{"label": m.capitalize(), "cents": methods.get(m, 0)} for m in Payment.METHODS if methods.get(m)],
         "pickup_done": picked,
         "pickup_total": len(paid_wins),

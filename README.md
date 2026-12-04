@@ -15,7 +15,13 @@ A small, self-hosted web app for running charity **silent auctions**: from setup
 5. **Enter winners.** Several volunteers can work at once, typing *item #, bidder #, amount* into a keyboard-fast grid. The item title and bidder name appear as they type, and duplicates and typos are flagged. Rows with problems are kept on screen to fix and resave. Everything else is saved. Rows that haven't been saved yet are kept in the browser, so a Wi-Fi drop doesn't lose them.
 6. **Checkout.** A bidder gives their number (or their name), and the screen shows every item they won with subtotal, tax, and total. The volunteer records how they paid (cash, check, card, or other, plus an optional reference) and the receipt is **emailed** to the bidder. A "waiting to pay" list shows who still owes. Two stations can never charge the same items twice.
 7. **Pickup.** At the pickup table, a volunteer looks up the bidder and sees a large **PAID** / **NOT PAID** banner with the item list, then checks items off as they're handed over. Unpaid items can't be released. A "paid, not collected" list shows what's left at the end of the night.
-8. **Analytics.** Each event's managers get an **Analytics** tab with these numbers:
+8. **Digital bidding (optional, per event).** In an event's Settings, switch from paper bid sheets to **Digital (QR codes)**:
+   - **QR cards:** print a card for each item, plus a "join" poster for the entrance.
+   - **Phone bidding:** guests scan an item's code and bid from their phone. Anyone not registered yet signs up on the spot and gets a bidder number right away.
+   - **Bid rules:** a bid must beat the current one by the item's minimum raise ($5 if none is set), two bids can never tie, and bidding stops automatically at the close time.
+   - **Table TVs:** each table can show a live screen of its items' current bids and bidder numbers, with a countdown and a QR code to bid. Open the secret link from **Items → Table TVs** on any TV browser.
+   - **Winners:** when you click **Close bidding**, each item's highest bid becomes its winning bid automatically. Checkout and pickup work exactly as before.
+9. **Analytics.** Each event's managers get an **Analytics** tab with these numbers:
    - **Money:** winning bids, collected, still owed, and tax.
    - **Sales:** sell-through, the average and median winning bid, and how bids compare with fair market value.
    - **Checkout pace:** how quickly payments came in after bidding closed.
@@ -23,7 +29,7 @@ A small, self-hosted web app for running charity **silent auctions**: from setup
    - **Export:** an item-level CSV.
 
    **Super users** also get a **Reports** page covering every event on the site. It has date and organization filters, a per-event comparison, repeat bidders, top donors, tax-free days used per organization each year, and a CSV export.
-9. **Payments and results.** These pages show totals by payment method, tax collected, items with no winner, and won-but-unpaid items. Managers can void a payment that was recorded by mistake.
+10. **Payments and results.** These pages show totals by payment method, tax collected, items with no winner, and won-but-unpaid items. Managers can void a payment that was recorded by mistake.
 
 ### Sales tax
 

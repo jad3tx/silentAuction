@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf with context %}
+{% block title %}Join {{ event.name }}{% endblock %}
+{% block main_class %}container narrow{% endblock %}
+{% block content %}
+<div class="card center">
+  <div class="muted small">{{ event.display_org }}</div>
+  <h1>{{ event.name }}</h1>
+  {% if member and member.bidder_number %}
+    <p>You're already registered as bidder</p>
+    <div class="big-number">#{{ member.bidder_number }}</div>
+    <a class="btn primary wide" href="{{ nxt if nxt.startswith('/') else url_for('events.items', event_id=event.id) }}">Continue</a>
+  {% else %}
+    <p>Join this auction to bid from your phone. You'll get a bidder number right away.</p>
+    <form method="post">{{ csrf() }}
+      <input type="hidden" name="j" value="{{ token }}"><input type="hidden" name="next" value="{{ nxt }}">
+      <button class="btn primary big wide">Join as {{ current_user.name }}</button>
+    </form>
+    <p class="muted small">Not you? <a href="#" onclick="document.getElementById('lo').submit();return false;">Sign out</a></p>
+    <form id="lo" method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}</form>
+  {% endif %}
+</div>
+{% endblock %}
