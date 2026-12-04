@@ -17,6 +17,9 @@
   <a href="{{ url_for('events.overview', event_id=event.id) }}" class="{{ 'active' if active=='overview' }}">Overview</a>
   <a href="{{ url_for('events.items', event_id=event.id) }}" class="{{ 'active' if active=='items' }}">Items</a>
   {% endif %}
+  {% if event.is_digital and member.bidder_number %}
+    <a href="{{ url_for('digital.my_bids', event_id=event.id) }}" class="{{ 'active' if active=='mybids' }}">My bids</a>
+  {% endif %}
   {% if member.can_manage %}
     <a href="{{ url_for('events.people', event_id=event.id) }}" class="{{ 'active' if active=='people' }}">People</a>
   {% endif %}

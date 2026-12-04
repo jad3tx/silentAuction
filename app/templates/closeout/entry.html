@@ -2,6 +2,9 @@
 {% block title %}Enter winners · {{ event.name }}{% endblock %}
 {% block content %}
 {{ event_nav(event, member, 'entry') }}
+{% if event.is_digital %}
+  <div class="flash flash-info">This is a digital event: when you close bidding, winners are filled in automatically from the highest bids. Use this page only for corrections or items sold on paper.</div>
+{% endif %}
 {% if event.status in ('setup', 'bidding') %}
   <div class="flash flash-info">Bidding hasn't been closed yet.{% if member.can_manage %} Close it from the <a href="{{ url_for('events.overview', event_id=event.id) }}">Overview</a> when the time comes.{% endif %} You can still enter winners.</div>
 {% endif %}

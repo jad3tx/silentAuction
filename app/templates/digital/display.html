@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ table or 'All items' }} · {{ event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='display.css') }}"></head>
+<body>
+<header class="tv-head">
+  <div><div class="tv-org">{{ event.display_org }}</div><div class="tv-event">{{ event.name }}</div></div>
+  <div class="tv-table">{{ table if table else ('All items' if table is none else 'Items without a table') }}</div>
+  <div class="tv-clock" id="tv-status" data-remaining="{{ remaining if remaining is not none else '' }}" data-open="{{ 1 if open else 0 }}">
+    {% if open %}{% if remaining is not none %}Closes in <span id="tv-countdown"></span>{% else %}Bidding open{% endif %}{% else %}Bidding closed{% endif %}
+  </div>
+</header>
+<main class="tv-grid count-{{ cards|length if cards|length < 9 else 'many' }}" id="tv-grid"
+      data-url="{{ url_for('digital.display_data', event_id=event.id, token=token, table=table) if table is not none else url_for('digital.display_data', event_id=event.id, token=token) }}"
+      data-poll="{{ poll }}">
+  {% for c in cards %}{% set s = c.s %}
+  <article class="tv-card" data-item="{{ c.item.item_number }}">
+    <div class="tv-card-head"><span class="tv-no">#{{ c.item.item_number }}</span><span class="tv-title">{{ c.item.title }}</span></div>
+    <div class="tv-card-body">
+      <div class="tv-bid">
+        <div class="tv-label">{{ 'Current bid' if s.current else 'Starting bid' }}</div>
+        <div class="tv-amount">{{ s.current_fmt or s.next_min_fmt }}</div>
+        <div class="tv-meta">{% if s.current %}<span class="tv-leader">#{{ s.leader }}</span> · {{ s.bids }} bid{{ 's' if s.bids != 1 }}{% else %}No bids yet{% endif %}</div>
+        <div class="tv-next">Next bid {{ s.next_min_fmt }}</div>
+      </div>
+      <div class="tv-qr">{{ c.qr }}<div>Scan to bid</div></div>
+    </div>
+  </article>
+  {% else %}<p class="tv-empty">No items on this table.</p>{% endfor %}
+</main>
+<div class="tv-offline" id="tv-offline" hidden>Reconnecting…</div>
+<script src="{{ url_for('static', filename='display.js') }}"></script>
+</body></html>

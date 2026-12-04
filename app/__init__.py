@@ -37,6 +37,7 @@ def create_app(config_class=None):
     from .auth import bp as auth_bp
     from .closeout import bp as closeout_bp
     from .events import bp as events_bp
+    from .digital import bp as digital_bp
     from .reports import bp as reports_bp
     from .reports import set_superuser
 
@@ -44,6 +45,7 @@ def create_app(config_class=None):
     app.register_blueprint(events_bp)
     app.register_blueprint(closeout_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(digital_bp)
     app.cli.add_command(set_superuser)
 
     app.jinja_env.filters["money"] = fmt_money

@@ -22,3 +22,22 @@ footer { margin-top: 10px; font-size: 9.5pt; color: #444; }
 .close-box { display: flex; gap: 24px; align-items: center; border: 2px dashed #555; padding: 8px 10px; font-weight: 600; color: #111; }
 .close-box div { font-size: 8.5pt; letter-spacing: .08em; }
 @media print { body { background: #fff; } .toolbar { display: none; } .sheet { margin: 0; width: auto; min-height: 9.9in; } }
+
+/* QR cards (digital bidding) */
+.qr-print .poster { align-items: center; text-align: center; justify-content: center; gap: 12px; }
+.poster h1 { font-size: 34pt; margin: 6px 0; }
+.poster-lead { font-size: 22pt; margin: 6px 0 14px; font-weight: 600; }
+.poster-qr svg { width: 4.2in; height: 4.2in; }
+.poster p { font-size: 15pt; }
+.cards { width: 7.5in; margin: 1rem auto; display: grid; grid-template-columns: 1fr 1fr; gap: .2in; }
+.qr-card { background: #fff; border: 2px solid #111; border-radius: 10px; padding: .18in; height: 4.6in; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; }
+.qr-card-top { display: flex; justify-content: space-between; font-size: 10pt; color: #444; }
+.itemno-sm { font-family: Georgia, serif; font-size: 20pt; font-weight: 700; color: #111; }
+.qr-card h2 { font-family: Georgia, serif; font-size: 16pt; margin: 6px 0 4px; }
+.desc-sm { font-size: 9.5pt; margin: 0 0 6px; color: #333; }
+.qr-card-body { margin-top: auto; display: flex; gap: 12px; align-items: flex-end; }
+.qr-box svg { display: block; width: 1.9in; height: 1.9in; }
+.qr-facts { font-size: 10.5pt; display: flex; flex-direction: column; gap: 4px; }
+.muted-p { color: #555; font-size: 9pt; }
+.scan { margin-top: 6px; font-weight: 700; font-size: 13pt; }
+@media print { .cards { margin: 0; width: auto; } }

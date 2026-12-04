@@ -60,6 +60,9 @@ class Event(db.Model):
     next_bidder_number = db.Column(db.Integer, default=101, nullable=False)
     receipt_footer = db.Column(db.Text)
     bidding_closed_at = db.Column(db.DateTime)  # set when status first moves to "closed"
+    bidding_mode = db.Column(db.String(10), default="paper", nullable=False, server_default="paper")  # paper|digital
+    display_token = db.Column(db.String(40))  # secret in table-TV URLs
+    join_token = db.Column(db.String(40))     # secret in item QR codes, lets guests self-register
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     owner = db.relationship("User")
@@ -67,6 +70,18 @@ class Event(db.Model):
     items = db.relationship(
         "Item", back_populates="event", cascade="all, delete-orphan", order_by="Item.sort_key"
     )
+
+    @property
+    def is_digital(self):
+        return self.bidding_mode == "digital"
+
+    def ensure_tokens(self):
+        import secrets
+
+        if not self.display_token:
+            self.display_token = secrets.token_urlsafe(18)
+        if not self.join_token:
+            self.join_token = secrets.token_urlsafe(12)
 
     @property
     def status_label(self):
@@ -188,6 +203,24 @@ class Item(db.Model):
     winning_bid = db.relationship(
         "WinningBid", back_populates="item", uselist=False, cascade="all, delete-orphan"
     )
+    bids = db.relationship("Bid", back_populates="item", cascade="all, delete-orphan",
+                           order_by="Bid.amount_cents.desc()")
+
+    DEFAULT_INCREMENT_CENTS = 500
+
+    @property
+    def high_bid(self):
+        return Bid.query.filter_by(item_id=self.id).order_by(Bid.amount_cents.desc()).first()
+
+    @property
+    def increment_cents(self):
+        return self.min_increment_cents or self.DEFAULT_INCREMENT_CENTS
+
+    def next_min_bid(self, high=None):
+        high = high if high is not None else self.high_bid
+        if high is None:
+            return self.starting_bid_cents or self.increment_cents
+        return high.amount_cents + self.increment_cents
 
     __table_args__ = (UniqueConstraint("event_id", "item_number", name="uq_item_event_number"),)
 
@@ -206,6 +239,22 @@ class Item(db.Model):
     def set_number(self, number):
         self.item_number = self.normalize(number)
         self.sort_key = self.make_sort_key(self.item_number)
+
+
+class Bid(db.Model):
+    """A digital bid placed from a phone. The highest bid on an item wins when bidding closes."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    item_id = db.Column(db.Integer, db.ForeignKey("item.id"), nullable=False, index=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("event_member.id"), nullable=False)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    item = db.relationship("Item", back_populates="bids")
+    member = db.relationship("EventMember")
+
+    # Two bids can never tie: the second identical amount is rejected, so "highest" is unambiguous.
+    __table_args__ = (UniqueConstraint("item_id", "amount_cents", name="uq_bid_item_amount"),)
 
 
 class WinningBid(db.Model):

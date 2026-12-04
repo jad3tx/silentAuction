@@ -18,6 +18,7 @@
   {{ stat('Average winning bid', a.avg_bid|money if a.avg_bid else '–', 'median ' ~ (a.median_bid|money if a.median_bid else '–')) }}
   {{ stat('Raised vs. value', (a.value_pct ~ '%') if a.value_pct is not none else '–', 'of fair market value (' ~ a.valued_count ~ ' items with a value)') }}
   {{ stat('Bidders who won', a.bidders_won ~ ' / ' ~ a.bidders_registered, (a.participation ~ '% of registered') if a.participation is not none else '') }}
+  {% if event.is_digital %}{{ stat('Digital bids', a.bids_placed, a.bidders_bidding ~ ' bidders · ' ~ (a.bids_per_item or 0) ~ ' per item') }}{% endif %}
   {{ stat('Picked up', a.pickup_done ~ ' / ' ~ a.pickup_total, (a.pickup_pct ~ '% of paid items') if a.pickup_pct is not none else '') }}
 </section>
 

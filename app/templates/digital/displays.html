@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav with context %}
+{% block title %}TV displays · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'items') }}
+<div class="page-head">
+  <div><h2>Table TV displays</h2>
+  <p class="muted small">Open one link on each table's TV (any smart TV browser, Chromebox, Fire TV Silk, or laptop on HDMI), then press F11 for full screen. Screens update every few seconds on their own. Anyone with a link can view it, so share them only with your setup crew.</p></div>
+  <a class="btn" href="{{ url_for('digital.qr_cards', event_id=event.id) }}" target="_blank">Print QR cards</a>
+</div>
+{% if not event.is_digital %}<div class="flash flash-info">This event uses paper bid sheets. Switch it to digital bidding in <a href="{{ url_for('events.edit_event', event_id=event.id) }}">Settings</a> first.</div>{% endif %}
+<div class="grid cards">
+  {% for l in links %}
+  <div class="card display-link">
+    <h3>{{ l.table }}</h3>
+    <div class="qr-box">{{ qr_svg(l.url, scale=3) }}</div>
+    <p class="muted small">Scan with the TV's setup phone, or type:</p>
+    <input readonly value="{{ l.url }}" onclick="this.select()">
+    <a class="btn small" href="{{ l.url }}" target="_blank">Open</a>
+  </div>
+  {% endfor %}
+  <div class="card display-link">
+    <h3>All items (one screen)</h3>
+    <input readonly value="{{ all_url }}" onclick="this.select()">
+    <a class="btn small" href="{{ all_url }}" target="_blank">Open</a>
+  </div>
+</div>
+<form method="post" class="danger-zone" data-confirm="Create new display links? TVs using the old links will stop updating.">{{ csrf() }}
+  <button class="btn small ghost" name="action" value="new_link">Create new links (if a link leaked)</button></form>
+{% endblock %}
