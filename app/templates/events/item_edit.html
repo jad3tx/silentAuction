@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}{{ 'Add item' if is_new else 'Edit item' }} · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, current_user.membership(event), 'items') }}
+<form method="post" class="card form-grid">
+  {{ csrf() }}
+  <h2 class="span2">{{ 'Add an item' if is_new else 'Edit item ' ~ item.item_number }}</h2>
+  <label>Item # <input name="item_number" value="{{ item.item_number or request.form.get('item_number','') }}" required autofocus placeholder="101 or A12"></label>
+  <label>Table <input name="table_name" value="{{ item.table_name or '' }}" placeholder="Table 3"></label>
+  <label class="span2">Title <input name="title" value="{{ item.title or '' }}" required></label>
+  <label class="span2">Description <textarea name="description" rows="3">{{ item.description or '' }}</textarea></label>
+  <label class="span2">Donated by <input name="donor" value="{{ item.donor or '' }}"></label>
+  <label>Fair market value <input name="value" value="{{ item.value_cents|money }}" inputmode="decimal" placeholder="$0.00"></label>
+  <label>Starting bid <input name="starting_bid" value="{{ item.starting_bid_cents|money }}" inputmode="decimal"></label>
+  <label>Minimum raise <input name="min_increment" value="{{ item.min_increment_cents|money }}" inputmode="decimal"></label>
+  <div class="span2 actions">
+    <button class="btn primary">Save</button>
+    {% if is_new %}<button class="btn" name="another" value="1">Save &amp; add another</button>{% endif %}
+    <a class="btn ghost" href="{{ url_for('events.items', event_id=event.id) }}">Cancel</a>
+  </div>
+</form>
+{% if not is_new %}
+<form method="post" class="danger-zone" data-confirm="Delete this item?">{{ csrf() }}
+  <button class="btn danger small" name="action" value="delete">Delete item</button></form>
+{% endif %}
+{% endblock %}

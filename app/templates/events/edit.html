@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}{{ 'New event' if is_new else 'Settings' }} · {{ site_name }}{% endblock %}
+{% block content %}
+{% if not is_new %}{{ event_nav(event, current_user.membership(event), 'settings') }}{% else %}<h1>New event</h1>{% endif %}
+<form method="post" class="card form-grid">
+  {{ csrf() }}
+  <label class="span2">Event name <input name="name" value="{{ event.name or '' }}" required placeholder="Spring Gala 2027"></label>
+  <label class="span2">Charity / organization <span class="muted">(shown on receipts)</span>
+    <input name="organization" value="{{ event.organization or '' }}" placeholder="Friends of the Library"></label>
+  <label>Starts <input type="datetime-local" name="starts_at" value="{{ event.starts_at.strftime('%Y-%m-%dT%H:%M') if event.starts_at else '' }}"></label>
+  <label>Bidding closes <input type="datetime-local" name="closes_at" value="{{ event.closes_at.strftime('%Y-%m-%dT%H:%M') if event.closes_at else '' }}"></label>
+  <label class="span2">Location <input name="location" value="{{ event.location or '' }}"></label>
+  <label class="span2">Description <textarea name="description" rows="3">{{ event.description or '' }}</textarea></label>
+
+  <fieldset class="span2">
+    <legend>Sales tax</legend>
+    <div class="form-grid">
+      <label>Tax rate (%) <input name="tax_rate" value="{{ event.tax_rate_bp|rate|replace('%','') }}" inputmode="decimal"></label>
+      <label class="check align-end"><input type="checkbox" name="tax_exempt" value="1" {{ 'checked' if event.tax_exempt }}>
+        This is one of the charity's tax-free days (no tax charged)</label>
+    </div>
+    <p class="muted small">Texas: 6.25% state plus up to 2% local, so 8.25% in most cities. Check the rate for the event's location. Tax is worked out at checkout from the settings above.</p>
+  </fieldset>
+
+  <label>First bidder number
+    <input name="first_bidder_number" value="{{ event.next_bidder_number }}" inputmode="numeric"
+      {{ 'disabled' if event.members and event.members|selectattr('bidder_number')|list }}>
+    <span class="muted small">Can't be changed once numbers are handed out.</span></label>
+  <label class="span2">Receipt footer <span class="muted">(e.g. tax ID, thank-you note)</span>
+    <textarea name="receipt_footer" rows="2">{{ event.receipt_footer or '' }}</textarea></label>
+  <div class="span2 actions">
+    <button class="btn primary">{{ 'Create event' if is_new else 'Save settings' }}</button>
+    <a class="btn" href="{{ url_for('events.dashboard') if is_new else url_for('events.overview', event_id=event.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

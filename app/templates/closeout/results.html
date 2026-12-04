@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat %}
+{% block title %}Results · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'results') }}
+<section class="stats">
+  {{ stat('Winners entered', totals['items_won'] ~ ' / ' ~ totals['items']) }}
+  {{ stat('Total winning bids', totals['won_cents']|money) }}
+  {{ stat('Collected', totals['paid_total_cents']|money) }}
+  {{ stat('Still owed (before tax)', totals['outstanding_cents']|money) }}
+</section>
+<div class="page-head">
+  <nav class="pills">
+    <a href="?show=all" class="{{ 'active' if show=='all' }}">All items</a>
+    <a href="?show=missing" class="{{ 'active' if show=='missing' }}">No winner yet</a>
+    <a href="?show=unpaid" class="{{ 'active' if show=='unpaid' }}">Won, not paid</a>
+  </nav>
+</div>
+<div class="card flush">
+<table class="table">
+  <thead><tr><th>#</th><th>Item</th><th>Winner</th><th class="num">Amount</th><th>Status</th><th>Correct it</th></tr></thead>
+  <tbody>
+  {% for i in items %}{% set w = i.winning_bid %}
+    <tr>
+      <td><strong>{{ i.item_number }}</strong></td>
+      <td>{{ i.title }}</td>
+      <td>{% if w %}#{{ w.member.bidder_number }} {{ w.member.user.name }}{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td class="num">{{ w.amount_cents|money if w }}</td>
+      <td>{% if w and w.payment_id %}<a class="tag ok" href="{{ url_for('closeout.receipt', event_id=event.id, payment_id=w.payment_id) }}">Paid</a>
+          {% elif w %}<span class="tag warn">Unpaid</span>{% else %}<span class="tag">Open</span>{% endif %}</td>
+      <td>
+        {% if not (w and w.payment_id) %}
+        <form method="post" action="{{ url_for('closeout.edit_result', event_id=event.id, item_id=i.id) }}" class="inline-edit">
+          {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+          <input name="bidder" placeholder="Bidder #" value="{{ w.member.bidder_number if w }}" inputmode="numeric" size="6">
+          <input name="amount" placeholder="Amount" value="{{ w.amount_cents|money if w }}" inputmode="decimal" size="8">
+          <button class="btn tiny" name="action" value="save">Save</button>
+          {% if w %}<button class="btn tiny ghost" name="action" value="clear" data-confirm="Clear the winner for item {{ i.item_number }}?">Clear</button>{% endif %}
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted center">Nothing to show.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

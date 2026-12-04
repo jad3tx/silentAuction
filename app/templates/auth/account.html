@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Account · {{ site_name }}{% endblock %}
+{% block main_class %}container narrow{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Your account</h1>
+  <p class="muted">{{ current_user.email }}</p>
+  <form method="post">
+    {{ csrf() }}
+    <label>Full name <input name="name" value="{{ current_user.name }}" required></label>
+    <label>Phone <input type="tel" name="phone" value="{{ current_user.phone or '' }}"></label>
+    <h3>Change password</h3>
+    <label>Current password <input type="password" name="current_password" autocomplete="current-password"></label>
+    <label>New password <input type="password" name="new_password" minlength="8" autocomplete="new-password"></label>
+    <button class="btn primary">Save</button>
+  </form>
+</div>
+{% endblock %}

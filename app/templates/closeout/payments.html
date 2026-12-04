@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_macros.html" import event_nav, stat %}
+{% block title %}Payments · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'payments') }}
+<section class="stats">
+  {{ stat('Collected', totals['paid_total_cents']|money, totals['payments'] ~ ' payments') }}
+  {{ stat('Sales tax collected', totals['paid_tax_cents']|money) }}
+  {% for m, amt in by_method|dictsort %}{{ stat(m|capitalize, amt|money) }}{% endfor %}
+  {{ stat('Still owed (before tax)', totals['outstanding_cents']|money) }}
+</section>
+<div class="card flush">
+<table class="table">
+  <thead><tr><th>Receipt</th><th>Time</th><th>Bidder</th><th>Method</th><th class="num">Subtotal</th><th class="num">Tax</th><th class="num">Total</th><th>Receipt email</th></tr></thead>
+  <tbody>
+  {% for p in payments %}
+    <tr class="{{ 'voided' if p.voided_at }}">
+      <td><a href="{{ url_for('closeout.receipt', event_id=event.id, payment_id=p.id) }}">{{ p.receipt_number }}</a></td>
+      <td>{{ (p.paid_at|local).strftime('%-I:%M %p') }}</td>
+      <td>#{{ p.member.bidder_number }} {{ p.member.user.name }}</td>
+      <td>{{ p.method|capitalize }}{% if p.reference %} <span class="muted small">{{ p.reference }}</span>{% endif %}</td>
+      <td class="num">{{ p.subtotal_cents|money }}</td><td class="num">{{ p.tax_cents|money }}</td><td class="num"><strong>{{ p.total_cents|money }}</strong></td>
+      <td>{% if p.voided_at %}<span class="tag">Voided</span>{% elif p.receipt_sent_at %}<span class="tag ok">Sent</span>{% else %}<span class="tag warn" title="{{ p.receipt_error }}">Failed</span>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted center">No payments yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

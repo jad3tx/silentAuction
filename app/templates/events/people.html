@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}People · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, current_user.membership(event), 'people') }}
+<div class="grid two-1">
+<section class="card">
+  <div class="page-head"><h2>People in this event ({{ members|length }})</h2>
+    <a class="btn small" href="{{ url_for('events.bidder_list', event_id=event.id) }}" target="_blank">Print bidder list</a></div>
+  <table class="table">
+    <thead><tr><th>Bidder #</th><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td class="num">{% if m.bidder_number %}<strong>#{{ m.bidder_number }}</strong>{% else %}
+          <form method="post" action="{{ url_for('events.update_member', event_id=event.id, member_id=m.id) }}">{{ csrf() }}
+            <button class="btn tiny" name="action" value="assign_number">Assign #</button></form>{% endif %}</td>
+        <td>{{ m.user.name }}{% if m.user_id == event.owner_id %} <span class="tag">Owner</span>{% endif %}</td>
+        <td class="muted">{{ m.user.email }}</td>
+        <td>
+          <form method="post" action="{{ url_for('events.update_member', event_id=event.id, member_id=m.id) }}" class="inline">{{ csrf() }}
+            <input type="hidden" name="action" value="role">
+            <select name="role" data-autosubmit {{ 'disabled' if m.user_id == event.owner_id }}>
+              {% for r in m.ROLES %}<option value="{{ r }}" {{ 'selected' if r == m.role }}>{{ r|capitalize }}</option>{% endfor %}
+            </select>
+          </form>
+        </td>
+        <td>{% if m.user_id != event.owner_id %}
+          <form method="post" action="{{ url_for('events.update_member', event_id=event.id, member_id=m.id) }}" data-confirm="Remove {{ m.user.name }} from this event?">{{ csrf() }}
+            <button class="btn tiny ghost" name="action" value="remove">Remove</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>Share this event</h2>
+  <p class="muted small">Add people who already have an {{ site_name }} account. Enter one or more emails, separated by commas or one per line.</p>
+  <form method="post">
+    {{ csrf() }}
+    <label>Emails <textarea name="emails" rows="5" placeholder="jane@example.com&#10;sam@example.com" required></textarea></label>
+    <label>Role
+      <select name="role">
+        <option value="bidder">Bidder: gets a bidder number</option>
+        <option value="volunteer">Volunteer: enters winners and runs checkout</option>
+        <option value="manager">Manager: full control</option>
+      </select></label>
+    <label class="check"><input type="checkbox" name="make_bidder" value="1"> Also give volunteers/managers a bidder number</label>
+    <button class="btn primary">Add people</button>
+  </form>
+  <p class="muted small">Not registered yet? Send them to <code>{{ url_for('auth.register', _external=True) }}</code>.</p>
+  <dl class="kv small"><dt>Next bidder #</dt><dd>{{ event.next_bidder_number }}</dd></dl>
+</section>
+</div>
+{% endblock %}

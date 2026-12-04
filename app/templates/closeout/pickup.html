@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Pickup · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, viewer, 'pickup') }}
+<div class="grid two-1">
+<div>
+  <form method="get" class="card lookup">
+    <label for="bidder-input">Bidder # or name</label>
+    <div class="lookup-row">
+      <input id="bidder-input" name="bidder" value="{{ query }}" autofocus autocomplete="off" placeholder="112 or Smith">
+      <button class="btn primary">Look up</button>
+    </div>
+  </form>
+
+  {% if matches %}
+  <section class="card">
+    <h2>Which bidder?</h2>
+    <table class="table">{% for m in matches %}<tr><td><a href="?bidder={{ m.bidder_number }}"><strong>#{{ m.bidder_number }}</strong></a></td>
+      <td><a href="?bidder={{ m.bidder_number }}">{{ m.user.name }}</a></td><td class="muted">{{ m.user.email }}</td></tr>{% endfor %}</table>
+  </section>
+  {% endif %}
+
+  {% if member %}
+  {% set unpaid = wins|rejectattr('payment_id')|list %}
+  {% set ready = wins|selectattr('payment_id')|rejectattr('picked_up_at')|list %}
+  {% set done = wins|selectattr('picked_up_at')|list %}
+  <section class="card">
+    <h2>#{{ member.bidder_number }} · {{ member.user.name }}</h2>
+    {% if not wins %}
+      <div class="banner banner-neutral">No items won.</div>
+    {% elif unpaid %}
+      <div class="banner banner-bad">NOT PAID: {{ unpaid|length }} item{{ 's' if unpaid|length != 1 }}
+        <a class="btn" href="{{ url_for('closeout.checkout', event_id=event.id, bidder=member.bidder_number) }}">Send to checkout →</a></div>
+    {% elif ready %}
+      <div class="banner banner-ok">PAID: hand over {{ ready|length }} item{{ 's' if ready|length != 1 }}</div>
+    {% else %}
+      <div class="banner banner-neutral">All items already picked up</div>
+    {% endif %}
+
+    {% if wins %}
+    <form method="post" action="{{ url_for('closeout.mark_picked_up', event_id=event.id, member_id=member.id) }}" id="pickup-form">
+      {{ csrf() }}
+      <table class="table pickup-table">
+        <thead><tr><th></th><th>Item #</th><th>Item</th><th>Table</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for w in wins %}
+          <tr class="{{ 'row-done' if w.picked_up_at }}{{ ' row-unpaid' if not w.payment_id }}">
+            <td>{% if w.payment_id and not w.picked_up_at %}<input type="checkbox" name="win_id" value="{{ w.id }}" checked>{% endif %}</td>
+            <td><strong>{{ w.item.item_number }}</strong></td>
+            <td>{{ w.item.title }}</td>
+            <td>{{ w.item.table_name or '' }}</td>
+            <td>{% if w.picked_up_at %}<span class="tag ok">Picked up {{ (w.picked_up_at|local).strftime('%-I:%M %p') }}</span>
+                {% elif w.payment_id %}<span class="tag ok">Paid</span>{% else %}<span class="tag bad">Not paid</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if ready %}<button class="btn primary big wide">Mark checked items as handed over</button>{% endif %}
+    </form>
+    {% if done %}
+    <form method="post" action="{{ url_for('closeout.mark_picked_up', event_id=event.id, member_id=member.id) }}" class="danger-zone">
+      {{ csrf() }}{% for w in done %}<input type="hidden" name="win_id" value="{{ w.id }}">{% endfor %}
+      <button class="btn small ghost" name="action" value="undo" data-confirm="Mark these items as NOT picked up?">Undo pickup</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<aside class="card">
+  <h2>Paid, not collected ({{ waiting_rows|length }})</h2>
+  {% if waiting_rows %}
+  <table class="table compact">
+    {% for m, ws in waiting_rows %}<tr><td><a href="?bidder={{ m.bidder_number }}">#{{ m.bidder_number }}</a></td><td>{{ m.user.name }}</td>
+      <td class="muted">{{ ws|map(attribute='item.item_number')|join(', ') }}</td></tr>{% endfor %}
+  </table>
+  <p class="muted small">At the end of the night, this is the list of items to deliver or call about.</p>
+  {% else %}<p class="muted">Nothing waiting.</p>{% endif %}
+</aside>
+</div>
+{% endblock %}

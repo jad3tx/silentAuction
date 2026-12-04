@@ -1,0 +1,25 @@
+<!doctype html><html><body style="margin:0;background:#f4f1ea;font-family:Georgia,'Times New Roman',serif;color:#1f2a2e">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:10px;overflow:hidden;max-width:560px">
+  <tr><td style="background:#1f3b3a;color:#f4f1ea;padding:22px 28px">
+    <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8">Receipt {{ payment.receipt_number }}</div>
+    <div style="font-size:24px;margin-top:4px">{{ event.display_org }}</div>
+    <div style="font-size:14px;opacity:.85">{{ event.name }}</div>
+  </td></tr>
+  <tr><td style="padding:24px 28px;font-family:Helvetica,Arial,sans-serif;font-size:14px">
+    <p style="margin:0 0 16px">Thank you for your support, {{ member.user.name.split(' ')[0] }}! Show this email (or your bidder number) at the pickup table to collect your items.</p>
+    <table width="100%" style="font-size:13px;color:#5b6669;margin-bottom:16px">
+      <tr><td>Bidder</td><td align="right">#{{ member.bidder_number }} {{ member.user.name }}</td></tr>
+      <tr><td>Date</td><td align="right">{{ (payment.paid_at|local).strftime('%b %-d, %Y %-I:%M %p') }}</td></tr>
+      <tr><td>Paid by</td><td align="right">{{ payment.method|capitalize }}{% if payment.reference %} ({{ payment.reference }}){% endif %}</td></tr>
+    </table>
+    <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px">
+      {% for ln in payment.lines %}<tr style="border-bottom:1px solid #ece7dc"><td style="color:#8a7a52;width:60px">#{{ ln.item_number }}</td><td>{{ ln.title }}</td><td align="right">{{ ln.amount_cents|money }}</td></tr>{% endfor %}
+      <tr><td></td><td style="color:#5b6669">Subtotal</td><td align="right">{{ payment.subtotal_cents|money }}</td></tr>
+      <tr><td></td><td style="color:#5b6669">{% if payment.tax_exempt %}Sales tax (tax-free day){% else %}Sales tax {{ payment.tax_rate_bp|rate }}{% endif %}</td><td align="right">{{ payment.tax_cents|money }}</td></tr>
+      <tr><td></td><td style="font-weight:bold;font-size:16px">Total paid</td><td align="right" style="font-weight:bold;font-size:16px">{{ payment.total_cents|money }}</td></tr>
+    </table>
+    {% set fmv = payment.fmv_summary %}{% if fmv %}<p style="margin-top:18px;font-size:13px;color:#5b6669">Estimated fair market value of goods received: <b>{{ fmv.value|money }}</b>. Amount paid above that value, which may be tax-deductible: <b>{{ fmv.excess|money }}</b>{% if not fmv.complete %} (items with a listed value){% endif %}.</p>{% endif %}
+    {% if event.receipt_footer %}<p style="margin-top:20px;font-size:12px;color:#5b6669">{{ event.receipt_footer }}</p>{% endif %}
+  </td></tr>
+</table></td></tr></table></body></html>

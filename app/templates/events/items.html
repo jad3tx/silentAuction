@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% from "_macros.html" import event_nav %}
+{% block title %}Items · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'items') }}
+<div class="page-head">
+  <form method="get" class="search"><input type="search" name="q" value="{{ q }}" placeholder="Search items, donors, numbers…"></form>
+  {% if member.can_manage %}
+  <div class="actions">
+    <a class="btn primary" href="{{ url_for('events.new_item', event_id=event.id) }}">+ Add item</a>
+    <a class="btn" href="{{ url_for('events.import_items', event_id=event.id) }}">Paste spreadsheet</a>
+    <a class="btn" href="{{ url_for('events.bidsheets', event_id=event.id) }}" target="_blank">Print bid sheets</a>
+  </div>
+  {% endif %}
+</div>
+{% if not items %}
+  <div class="card empty"><p>{% if q %}No items match “{{ q }}”.{% else %}No items yet.{% endif %}</p></div>
+{% else %}
+<div class="card flush">
+<table class="table">
+  <thead><tr><th>#</th><th>Item</th><th>Donor</th><th>Table</th><th class="num">Value</th><th class="num">Starting bid</th>
+    {% if member.can_run_checkout %}<th>Winner</th>{% endif %}{% if member.can_manage %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td><strong>{{ i.item_number }}</strong></td>
+      <td>{{ i.title }}{% if i.description %}<div class="muted small">{{ i.description|truncate(120) }}</div>{% endif %}</td>
+      <td>{{ i.donor or '' }}</td><td>{{ i.table_name or '' }}</td>
+      <td class="num">{{ i.value_cents|money }}</td><td class="num">{{ i.starting_bid_cents|money }}</td>
+      {% if member.can_run_checkout %}<td>{% if i.winning_bid %}#{{ i.winning_bid.member.bidder_number }} · {{ i.winning_bid.amount_cents|money }}{% endif %}</td>{% endif %}
+      {% if member.can_manage %}<td><a class="btn tiny" href="{{ url_for('events.edit_item', event_id=event.id, item_id=i.id) }}">Edit</a>
+        <a class="btn tiny ghost" href="{{ url_for('events.bidsheets', event_id=event.id, item=i.id) }}" target="_blank">Sheet</a></td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

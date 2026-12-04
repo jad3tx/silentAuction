@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Receipt {{ payment.receipt_number }}{% endblock %}
+{% block content %}
+{{ event_nav(event, viewer, 'payments' if viewer.can_run_checkout else 'overview') }}
+{% if done and viewer.can_run_checkout %}
+  <div class="card done-banner">
+    <div><strong>All set.</strong> #{{ payment.member.bidder_number }} {{ payment.member.user.name }} can collect {{ payment.lines|length }} item{{ 's' if payment.lines|length != 1 }} at the pickup table.</div>
+    <a class="btn primary" href="{{ url_for('closeout.checkout', event_id=event.id) }}">Next bidder →</a>
+  </div>
+{% endif %}
+<div class="grid two-1">
+<section class="card receipt">
+  {% if payment.voided_at %}<div class="flash flash-error">This payment was voided on {{ (payment.voided_at|local).strftime('%b %-d %-I:%M %p') }}.</div>{% endif %}
+  <h2>{{ event.display_org }}</h2>
+  <div class="muted">{{ event.name }}</div>
+  <dl class="kv">
+    <dt>Receipt #</dt><dd>{{ payment.receipt_number }}</dd>
+    <dt>Bidder</dt><dd>#{{ payment.member.bidder_number }} {{ payment.member.user.name }}</dd>
+    <dt>Date</dt><dd>{{ (payment.paid_at|local).strftime('%b %-d, %Y %-I:%M %p') }}</dd>
+    <dt>Paid by</dt><dd>{{ payment.method|capitalize }}{% if payment.reference %} ({{ payment.reference }}){% endif %}</dd>
+  </dl>
+  <table class="table">
+    <thead><tr><th>Item #</th><th>Item</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for ln in payment.lines %}<tr><td>{{ ln.item_number }}</td><td>{{ ln.title }}</td><td class="num">{{ ln.amount_cents|money }}</td></tr>{% endfor %}</tbody>
+    <tfoot>
+      <tr><td colspan="2">Subtotal</td><td class="num">{{ payment.subtotal_cents|money }}</td></tr>
+      <tr><td colspan="2">{% if payment.tax_exempt %}Sales tax (tax-free day){% else %}Sales tax {{ payment.tax_rate_bp|rate }}{% endif %}</td><td class="num">{{ payment.tax_cents|money }}</td></tr>
+      <tr class="grand"><td colspan="2">Total paid</td><td class="num">{{ payment.total_cents|money }}</td></tr>
+    </tfoot>
+  </table>
+  {% set fmv = payment.fmv_summary %}
+  {% if fmv %}<p class="small fmv">Estimated fair market value of goods received: <strong>{{ fmv.value|money }}</strong>.
+    Amount paid above that value, which may be tax-deductible: <strong>{{ fmv.excess|money }}</strong>{% if not fmv.complete %} (for items with a listed value){% endif %}.</p>{% endif %}
+  {% if event.receipt_footer %}<p class="muted small">{{ event.receipt_footer }}</p>{% endif %}
+</section>
+{% if viewer.can_run_checkout %}
+<aside class="card">
+  <h3>Email receipt</h3>
+  {% if payment.receipt_sent_at %}<p class="muted small">Sent to {{ payment.receipt_email }} at {{ (payment.receipt_sent_at|local).strftime('%-I:%M %p') }}.</p>
+  {% elif payment.receipt_error %}<p class="flash flash-error small">Last attempt failed: {{ payment.receipt_error }}</p>{% endif %}
+  {% if not payment.voided_at %}
+  <form method="post">{{ csrf() }}
+    <label>Send to <input type="email" name="email" value="{{ payment.receipt_email }}"></label>
+    <button class="btn" name="action" value="resend">Resend receipt</button>
+  </form>
+  {% endif %}
+  {% if viewer.can_manage and not payment.voided_at %}
+  <form method="post" class="danger-zone" data-confirm="Void this payment? Its items go back on the bidder's unpaid list.">{{ csrf() }}
+    <button class="btn danger small" name="action" value="void">Void payment</button>
+    <p class="muted small">Use this if a payment was recorded by mistake.</p>
+  </form>
+  {% endif %}
+</aside>
+{% endif %}
+</div>
+{% endblock %}

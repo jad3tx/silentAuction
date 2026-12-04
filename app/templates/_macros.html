@@ -1,0 +1,37 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro event_nav(event, member, active) %}
+<div class="event-head no-print">
+  <div>
+    <h1>{{ event.name }}</h1>
+    <div class="muted">
+      {% if event.organization %}{{ event.organization }} · {% endif %}
+      {% if event.starts_at %}{{ event.starts_at.strftime('%a %b %-d, %Y %-I:%M %p') }} · {% endif %}
+      <span class="status status-{{ event.status }}">{{ event.status_label }}</span>
+      {% if member.bidder_number %} · You are bidder <strong>#{{ member.bidder_number }}</strong>{% endif %}
+    </div>
+  </div>
+</div>
+<nav class="tabs no-print">
+  <a href="{{ url_for('events.overview', event_id=event.id) }}" class="{{ 'active' if active=='overview' }}">Overview</a>
+  <a href="{{ url_for('events.items', event_id=event.id) }}" class="{{ 'active' if active=='items' }}">Items</a>
+  {% if member.can_manage %}
+    <a href="{{ url_for('events.people', event_id=event.id) }}" class="{{ 'active' if active=='people' }}">People</a>
+  {% endif %}
+  {% if member.can_run_checkout %}
+    <a href="{{ url_for('events.walk_in', event_id=event.id) }}" class="{{ 'active' if active=='walkin' }}">Register bidder</a>
+    <a href="{{ url_for('closeout.bulk_entry', event_id=event.id) }}" class="{{ 'active' if active=='entry' }}">Enter winners</a>
+    <a href="{{ url_for('closeout.results', event_id=event.id) }}" class="{{ 'active' if active=='results' }}">Results</a>
+    <a href="{{ url_for('closeout.checkout', event_id=event.id) }}" class="{{ 'active' if active=='checkout' }}">Checkout</a>
+    <a href="{{ url_for('closeout.pickup', event_id=event.id) }}" class="{{ 'active' if active=='pickup' }}">Pickup</a>
+    <a href="{{ url_for('closeout.payments', event_id=event.id) }}" class="{{ 'active' if active=='payments' }}">Payments</a>
+  {% endif %}
+  {% if member.can_manage %}
+    <a href="{{ url_for('events.edit_event', event_id=event.id) }}" class="{{ 'active' if active=='settings' }}">Settings</a>
+  {% endif %}
+</nav>
+{% endmacro %}
+
+{% macro stat(label, value, sub=None) %}
+<div class="stat"><div class="stat-label">{{ label }}</div><div class="stat-value">{{ value }}</div>{% if sub %}<div class="stat-sub">{{ sub }}</div>{% endif %}</div>
+{% endmacro %}

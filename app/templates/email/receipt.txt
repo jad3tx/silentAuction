@@ -1,0 +1,22 @@
+{{ event.display_org }}
+{{ event.name }}
+
+Thank you for your support!
+
+Receipt #: {{ payment.receipt_number }}
+Bidder:    #{{ member.bidder_number }} {{ member.user.name }}
+Date:      {{ (payment.paid_at|local).strftime('%b %-d, %Y %-I:%M %p') }}
+Paid by:   {{ payment.method|capitalize }}{% if payment.reference %} ({{ payment.reference }}){% endif %}
+
+Items
+{% for ln in payment.lines %}  #{{ ln.item_number }}  {{ ln.title }}  {{ ln.amount_cents|money }}
+{% endfor %}
+Subtotal:  {{ payment.subtotal_cents|money }}
+{% if payment.tax_exempt %}Sales tax (tax-free day): {{ payment.tax_cents|money }}{% else %}Sales tax {{ payment.tax_rate_bp|rate }}: {{ payment.tax_cents|money }}{% endif %}
+TOTAL PAID: {{ payment.total_cents|money }}
+{% set fmv = payment.fmv_summary %}{% if fmv %}
+Estimated fair market value of goods received: {{ fmv.value|money }}
+Amount paid above that value (may be tax-deductible): {{ fmv.excess|money }}{% if not fmv.complete %} (items with a listed value){% endif %}
+{% endif %}{% if event.receipt_footer %}
+{{ event.receipt_footer }}
+{% endif %}
