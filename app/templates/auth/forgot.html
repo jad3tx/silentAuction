@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Forgot password · {{ site_name }}{% endblock %}
+{% block main_class %}container narrow{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Forgot your password?</h1>
+  <p class="muted">Enter your email and we'll send you a link to set a new one.</p>
+  <form method="post">{{ csrf() }}
+    <label>Email <input type="email" name="email" required autofocus autocomplete="email"></label>
+    <button class="btn primary wide">Send reset link</button>
+  </form>
+  <p class="muted center"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+</div>
+{% endblock %}

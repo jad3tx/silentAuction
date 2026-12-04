@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Enter winners · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'entry') }}
+{% if event.status in ('setup', 'bidding') %}
+  <div class="flash flash-info">Bidding hasn't been closed yet.{% if member.can_manage %} Close it from the <a href="{{ url_for('events.overview', event_id=event.id) }}">Overview</a> when the time comes.{% endif %} You can still enter winners.</div>
+{% endif %}
+<div class="page-head">
+  <div>
+    <h2>Enter winners from bid sheets</h2>
+    <p class="muted small">Type item #, bidder #, and amount. <kbd>Enter</kbd> moves to the next box. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves. The item and bidder name show up as you type, so you can check them against the sheet.</p>
+  </div>
+  <div class="progress-box">
+    <div class="progress-num">{{ totals['items_won'] }} / {{ totals['items'] }}</div>
+    <div class="muted small">items entered · <a href="{{ url_for('closeout.results', event_id=event.id, show='missing') }}">see what's missing</a></div>
+  </div>
+</div>
+<div id="restore-note" class="flash flash-info entry-restore" hidden>
+  <span><strong>Restored <span id="restore-count"></span> unsaved row(s)</strong> from this browser (the last save didn't go through). Check them, then click Save winners.</span>
+  <button type="button" class="btn small" id="discard-restored">Discard them</button>
+</div>
+<form method="post" id="entry-form" class="card flush" autocomplete="off"
+      data-storage-key="openauction-entry-{{ event.id }}-{{ current_user.id }}"
+      data-clear="{{ 1 if request.method == 'POST' or request.args.get('saved') else 0 }}">
+  {{ csrf() }}
+  <table class="table entry-table">
+    <thead><tr><th style="width:9rem">Item #</th><th>Item</th><th style="width:8rem">Bidder #</th><th>Bidder</th><th style="width:10rem">Amount</th><th></th></tr></thead>
+    <tbody id="entry-rows">
+      {% for r in failed %}
+      <tr class="row-error">
+        <td><input name="item" value="{{ r.item }}"></td><td class="hint item-hint"></td>
+        <td><input name="bidder" value="{{ r.bidder }}" inputmode="numeric"></td><td class="hint bidder-hint"></td>
+        <td><input name="amount" value="{{ r.amount }}" inputmode="decimal"></td>
+        <td class="err">{{ r.error }}</td>
+      </tr>
+      {% endfor %}
+      {% for n in range(blank) %}
+      <tr>
+        <td><input name="item"></td><td class="hint item-hint"></td>
+        <td><input name="bidder" inputmode="numeric"></td><td class="hint bidder-hint"></td>
+        <td><input name="amount" inputmode="decimal"></td><td class="err"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions pad">
+    <button class="btn primary" id="save-btn">Save winners</button>
+    <button type="button" class="btn" id="add-rows">+ 10 more rows</button>
+    <span class="muted small" id="row-count"></span>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script id="lookup" type="application/json">{{ lookup|safe }}</script>
+<script src="{{ url_for('static', filename='entry.js') }}"></script>
+{% endblock %}

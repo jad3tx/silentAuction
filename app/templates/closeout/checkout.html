@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Checkout · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, viewer, 'checkout') }}
+<div class="grid two-1">
+<div>
+  <form method="get" class="card lookup">
+    <label for="bidder-input">Bidder # or name</label>
+    <div class="lookup-row">
+      <input id="bidder-input" name="bidder" value="{{ bidder_text }}" autofocus autocomplete="off" placeholder="112 or Smith">
+      <button class="btn primary">Look up</button>
+    </div>
+  </form>
+
+  {% if entry_missing > 0 and event.status in ('closed', 'complete') %}
+    <div class="flash flash-info">{{ entry_missing }} item{{ 's' if entry_missing != 1 }} still have no winner entered. Bidders may win more after paying; any late items can be paid separately.</div>
+  {% endif %}
+
+  {% if matches %}
+  <section class="card">
+    <h2>Which bidder?</h2>
+    <table class="table">{% for m in matches %}<tr><td><a href="?bidder={{ m.bidder_number }}"><strong>#{{ m.bidder_number }}</strong></a></td>
+      <td><a href="?bidder={{ m.bidder_number }}">{{ m.user.name }}</a></td><td class="muted">{{ m.user.email }}</td></tr>{% endfor %}</table>
+  </section>
+  {% endif %}
+
+  {% if member and bill %}
+  <section class="card bill">
+    <div class="page-head">
+      <div><h2>#{{ member.bidder_number }} · {{ member.user.name }}</h2>
+        <div class="muted">{{ member.user.email }}{% if member.user.phone %} · {{ member.user.phone }}{% endif %}</div></div>
+    </div>
+    {% if bill.wins %}
+      <table class="table">
+        <thead><tr><th>Item #</th><th>Item</th><th class="num">Winning bid</th></tr></thead>
+        <tbody>{% for w in bill.wins %}<tr><td>{{ w.item.item_number }}</td><td>{{ w.item.title }}</td><td class="num">{{ w.amount_cents|money }}</td></tr>{% endfor %}</tbody>
+        <tfoot>
+          <tr><td colspan="2">Subtotal ({{ bill.wins|length }} item{{ 's' if bill.wins|length != 1 }})</td><td class="num">{{ bill.subtotal|money }}</td></tr>
+          <tr><td colspan="2">{% if event.tax_exempt %}Sales tax (tax-free day){% else %}Sales tax {{ bill.rate_bp|rate }}{% endif %}</td><td class="num">{{ bill.tax|money }}</td></tr>
+          <tr class="grand"><td colspan="2">Total due</td><td class="num">{{ bill.total|money }}</td></tr>
+        </tfoot>
+      </table>
+      <form method="post" action="{{ url_for('closeout.pay', event_id=event.id, member_id=member.id) }}" class="pay-form"
+            data-confirm="Record {{ bill.total|money }} paid by bidder #{{ member.bidder_number }}?" data-once>
+        {{ csrf() }}<input type="hidden" name="total" value="{{ bill.total }}">
+        {% for w in bill.wins %}<input type="hidden" name="win_id" value="{{ w.id }}">{% endfor %}
+        <fieldset><legend>Paid by</legend>
+          <div class="method-picker">
+          {% for m in methods %}<label class="method"><input type="radio" name="method" value="{{ m }}" required {{ 'checked' if loop.first }}><span>{{ m|capitalize }}</span></label>{% endfor %}
+          </div>
+        </fieldset>
+        <div class="form-grid">
+          <label>Reference <span class="muted">(check #, last 4 of card…)</span><input name="reference"></label>
+          <label>Email receipt to <input type="email" name="email" value="{{ member.user.email }}" required></label>
+        </div>
+        <button class="btn primary big wide">Record payment of {{ bill.total|money }} &amp; email receipt</button>
+      </form>
+    {% else %}
+      <div class="empty"><p><strong>Nothing owed.</strong>
+        {% if payments %}This bidder has already paid. See below.{% else %}No winning bids are recorded for this bidder. Check the <a href="{{ url_for('closeout.results', event_id=event.id, show='missing') }}">items with no winner</a>.{% endif %}</p></div>
+    {% endif %}
+    {% if payments %}
+      <h3>Previous payments</h3>
+      <table class="table">
+        {% for p in payments %}<tr class="{{ 'voided' if p.voided_at }}"><td><a href="{{ url_for('closeout.receipt', event_id=event.id, payment_id=p.id) }}">{{ p.receipt_number }}</a></td>
+          <td>{{ (p.paid_at|local).strftime('%-I:%M %p') }}</td><td>{{ p.method|capitalize }}</td><td class="num">{{ p.total_cents|money }}</td>
+          <td>{% if p.voided_at %}<span class="tag">Voided</span>{% elif p.receipt_sent_at %}<span class="tag ok">Emailed</span>{% else %}<span class="tag warn">Email failed</span>{% endif %}</td></tr>{% endfor %}
+      </table>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<aside class="card">
+  <h2>Waiting to pay ({{ queue|length }})</h2>
+  {% if queue %}
+  <table class="table compact">
+    {% for q in queue %}<tr><td><a href="?bidder={{ q.member.bidder_number }}">#{{ q.member.bidder_number }}</a></td><td>{{ q.member.user.name }}</td>
+      <td class="muted">{{ q.count }}</td><td class="num">{{ q.subtotal|money }}</td></tr>{% endfor %}
+  </table>
+  <p class="muted small">Amounts are before tax.</p>
+  {% else %}<p class="muted">Nobody has an unpaid balance.</p>{% endif %}
+</aside>
+</div>
+{% endblock %}

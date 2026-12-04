@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Register bidder · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'walkin') }}
+<div class="grid two-1">
+<div>
+  {% if result %}
+  <section class="card done-banner walkin-result">
+    <div>
+      <div class="muted small">{% if result.already %}Already registered{% elif result.is_new %}New guest registered{% else %}Existing account added{% endif %}</div>
+      <div class="big-number">#{{ result.member.bidder_number }}</div>
+      <div><strong>{{ result.member.user.name }}</strong> · {{ result.member.user.email }}</div>
+      {% if result.is_new %}<div class="muted small">They've been emailed a link to set a password.</div>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+  <form method="post" class="card" autocomplete="off">
+    {{ csrf() }}
+    <h2>Register a bidder</h2>
+    <p class="muted small">For guests at the door. If they already have an account, just their email is enough.</p>
+    <label>Email <input type="email" name="email" value="{{ form.get('email','') }}" required autofocus></label>
+    <label>Full name <input name="name" value="{{ form.get('name','') }}"></label>
+    <label>Phone <span class="muted">(optional)</span> <input type="tel" name="phone" value="{{ form.get('phone','') }}"></label>
+    <button class="btn primary big wide">Give bidder number</button>
+  </form>
+</div>
+<aside class="card">
+  <h2>Recently numbered</h2>
+  <table class="table compact">
+    {% for m in recent %}<tr><td><strong>#{{ m.bidder_number }}</strong></td><td>{{ m.user.name }}</td></tr>{% else %}<tr><td class="muted">None yet.</td></tr>{% endfor %}
+  </table>
+</aside>
+</div>
+{% endblock %}

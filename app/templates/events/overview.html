@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat %}
+{% block title %}{{ event.name }} · {{ site_name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'overview') }}
+
+{% if member.can_manage %}
+<section class="card">
+  <h2>Auction stage</h2>
+  <ol class="stepper">
+    {% for s in event.STATUSES %}
+      <li class="{{ 'current' if s == event.status }}{{ ' done' if event.STATUSES.index(s) < event.STATUSES.index(event.status) }}">{{ event.STATUS_LABELS[s] }}</li>
+    {% endfor %}
+  </ol>
+  <form method="post" action="{{ url_for('events.set_status', event_id=event.id) }}" class="actions">
+    {{ csrf() }}
+    {% if event.status == 'setup' %}
+      <button class="btn primary" name="status" value="bidding">Open bidding</button>
+    {% elif event.status == 'bidding' %}
+      <button class="btn danger" name="status" value="closed" data-confirm="Close bidding now? Volunteers can then enter winners and run checkout.">Close bidding &amp; start checkout</button>
+      <button class="btn" name="status" value="setup">Back to setup</button>
+    {% elif event.status == 'closed' %}
+      <button class="btn primary" name="status" value="complete">Mark event complete</button>
+      <button class="btn" name="status" value="bidding">Reopen bidding</button>
+    {% else %}
+      <button class="btn" name="status" value="closed">Reopen checkout</button>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
+
+{% if totals %}
+<section class="stats">
+  {{ stat('Items', totals['items']) }}
+  {{ stat('Winners entered', totals['items_won'] ~ ' / ' ~ totals['items']) }}
+  {{ stat('Total winning bids', totals['won_cents']|money) }}
+  {{ stat('Collected', totals['paid_total_cents']|money, totals['payments'] ~ ' payments, ' ~ (totals['paid_tax_cents']|money) ~ ' tax') }}
+  {{ stat('Still owed (before tax)', totals['outstanding_cents']|money) }}
+</section>
+{% endif %}
+
+<div class="grid two">
+  <section class="card">
+    <h2>About this event</h2>
+    {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+    <dl class="kv">
+      {% if event.location %}<dt>Location</dt><dd>{{ event.location }}</dd>{% endif %}
+      {% if event.starts_at %}<dt>Starts</dt><dd>{{ event.starts_at.strftime('%a %b %-d, %Y %-I:%M %p') }}</dd>{% endif %}
+      {% if event.closes_at %}<dt>Bidding closes</dt><dd>{{ event.closes_at.strftime('%-I:%M %p') }}</dd>{% endif %}
+      <dt>Sales tax</dt><dd>{% if event.tax_exempt %}None (tax-free day){% else %}{{ event.tax_rate_bp|rate }}{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    {% if member.bidder_number %}
+      <h2>Your bidder number</h2>
+      <div class="big-number">#{{ member.bidder_number }}</div>
+      <p class="muted">Write this number, your name, and your bid on the bid sheet next to each item.</p>
+      {% if my_wins %}
+        <h3>Items you won</h3>
+        <table class="table">
+          {% for w in my_wins %}<tr><td>#{{ w.item.item_number }}</td><td>{{ w.item.title }}</td><td class="num">{{ w.amount_cents|money }}</td>
+            <td>{% if w.payment_id %}<a href="{{ url_for('closeout.receipt', event_id=event.id, payment_id=w.payment_id) }}">Paid</a>{% else %}<span class="tag warn">Unpaid</span>{% endif %}</td></tr>{% endfor %}
+        </table>
+      {% endif %}
+    {% elif member.can_manage %}
+      <h2>Next steps</h2>
+      <ol class="checklist">
+        <li><a href="{{ url_for('events.new_item', event_id=event.id) }}">Add items</a> or <a href="{{ url_for('events.import_items', event_id=event.id) }}">paste a spreadsheet</a></li>
+        <li><a href="{{ url_for('events.people', event_id=event.id) }}">Share with volunteers and bidders</a></li>
+        <li><a href="{{ url_for('events.bidsheets', event_id=event.id) }}" target="_blank">Print bid sheets</a> and <a href="{{ url_for('events.bidder_list', event_id=event.id) }}" target="_blank">the bidder list</a></li>
+        <li>At closing time: close bidding, <a href="{{ url_for('closeout.bulk_entry', event_id=event.id) }}">enter winners</a>, then <a href="{{ url_for('closeout.checkout', event_id=event.id) }}">run checkout</a></li>
+      </ol>
+    {% else %}
+      <h2>You're helping out</h2>
+      <p>Use <a href="{{ url_for('closeout.bulk_entry', event_id=event.id) }}">Enter winners</a> after bidding closes, then <a href="{{ url_for('closeout.checkout', event_id=event.id) }}">Checkout</a>.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

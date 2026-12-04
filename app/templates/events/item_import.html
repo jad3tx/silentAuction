@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% block title %}Import items · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, current_user.membership(event), 'items') }}
+<form method="post" class="card">
+  {{ csrf() }}
+  <h2>Paste items from a spreadsheet</h2>
+  <p class="muted">Copy rows from Excel or Google Sheets (or paste CSV). Columns, in this order unless you include a header row:</p>
+  <p><code>item_number, title, description, donor, table, value, starting_bid, min_increment</code></p>
+  <p class="muted small">Only item number and title are required. If any row has a problem, nothing is imported and you'll see which rows need fixing.</p>
+  <textarea name="data" rows="14" class="mono" placeholder="Item #	Title	Description	Donor	Table	Value	Starting bid
+101	Weekend at the Lake House	Two nights, sleeps 6	The Smiths	Table 1	600	200">{{ data }}</textarea>
+  <div class="actions"><button class="btn primary">Import items</button>
+    <a class="btn ghost" href="{{ url_for('events.items', event_id=event.id) }}">Cancel</a></div>
+</form>
+{% endblock %}

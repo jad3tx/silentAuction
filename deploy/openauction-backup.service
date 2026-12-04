@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the OpenAuction database
+
+[Service]
+Type=oneshot
+User=__USER__
+ExecStart=/bin/bash -c 'sqlite3 /var/lib/openauction/openauction.db ".backup /var/backups/openauction/openauction-$(date +%%Y%%m%%d-%%H%%M).db" && find /var/backups/openauction -name "*.db" -mtime +30 -delete'

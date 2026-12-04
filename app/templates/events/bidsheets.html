@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bid sheets · {{ event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='bidsheet.css') }}"></head>
+<body>
+<div class="toolbar">
+  <button onclick="window.print()">Print {{ items|length }} bid sheet{{ 's' if items|length != 1 }}</button>
+  <form method="get">{% for i in request.args.getlist('item') %}<input type="hidden" name="item" value="{{ i }}">{% endfor %}
+    Lines per sheet <input type="number" name="lines" value="{{ lines }}" min="5" max="30" onchange="this.form.submit()"></form>
+  <a href="{{ url_for('events.items', event_id=event.id) }}">Back to items</a>
+</div>
+{% for item in items %}
+<section class="sheet">
+  <header>
+    <div class="org">{{ event.display_org }} · {{ event.name }}</div>
+    <div class="itemno">Item #{{ item.item_number }}</div>
+  </header>
+  <h1>{{ item.title }}</h1>
+  {% if item.description %}<p class="desc">{{ item.description }}</p>{% endif %}
+  <div class="facts">
+    {% if item.donor %}<span>Donated by <b>{{ item.donor }}</b></span>{% endif %}
+    {% if item.value_cents %}<span>Value <b>{{ fmt_money(item.value_cents) }}</b></span>{% endif %}
+    {% if item.starting_bid_cents %}<span>Starting bid <b>{{ fmt_money(item.starting_bid_cents) }}</b></span>{% endif %}
+    {% if item.min_increment_cents %}<span>Minimum raise <b>{{ fmt_money(item.min_increment_cents) }}</b></span>{% endif %}
+  </div>
+  <table>
+    <thead><tr><th class="c-num">Bidder #</th><th>Name</th><th class="c-amt">Bid amount</th></tr></thead>
+    <tbody>{% for n in range(lines) %}<tr><td></td><td></td><td>$</td></tr>{% endfor %}</tbody>
+  </table>
+  <footer>
+    <div class="close-box"><div>WINNER (volunteer use)</div>
+      <span>Bidder #: ________</span><span>Amount: $__________</span></div>
+    <p>Each bid must be higher than the one above it. The highest bid when bidding closes wins.</p>
+  </footer>
+</section>
+{% endfor %}
+</body></html>
