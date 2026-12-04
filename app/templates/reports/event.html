@@ -1,0 +1,93 @@
+{% extends "base.html" %}{% from "_macros.html" import event_nav, stat with context %}
+{% block title %}Analytics · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'analytics') }}
+<div class="page-head">
+  <h2>Analytics</h2>
+  <div class="actions">
+    {% if current_user.is_superuser %}<a class="btn small" href="{{ url_for('reports.cross_event') }}">All events →</a>{% endif %}
+    <a class="btn small" href="{{ url_for('reports.event_csv', event_id=event.id) }}">Download items CSV</a>
+  </div>
+</div>
+
+<section class="stats">
+  {{ stat('Winning bids', a.gross|money, a.sold ~ ' of ' ~ a['items'] ~ ' items sold') }}
+  {{ stat('Collected', a.collected_total|money, 'incl. ' ~ (a.tax|money) ~ ' sales tax') }}
+  {{ stat('Still owed', a.outstanding|money, 'before tax') }}
+  {{ stat('Sell-through', (a.sell_through ~ '%') if a.sell_through is not none else '–', a.unsold|length ~ ' unsold') }}
+  {{ stat('Average winning bid', a.avg_bid|money if a.avg_bid else '–', 'median ' ~ (a.median_bid|money if a.median_bid else '–')) }}
+  {{ stat('Raised vs. value', (a.value_pct ~ '%') if a.value_pct is not none else '–', 'of fair market value (' ~ a.valued_count ~ ' items with a value)') }}
+  {{ stat('Bidders who won', a.bidders_won ~ ' / ' ~ a.bidders_registered, (a.participation ~ '% of registered') if a.participation is not none else '') }}
+  {% if event.is_digital %}{{ stat('Digital bids', a.bids_placed, a.bidders_bidding ~ ' bidders · ' ~ (a.bids_per_item or 0) ~ ' per item') }}{% endif %}
+  {{ stat('Picked up', a.pickup_done ~ ' / ' ~ a.pickup_total, (a.pickup_pct ~ '% of paid items') if a.pickup_pct is not none else '') }}
+</section>
+
+<div class="grid two">
+  <section class="card">
+    <h3>Checkout pace</h3>
+    <p class="muted small">Payments recorded in each {{ 10 }}-minute window
+      {% if event.bidding_closed_at %}after bidding closed{% else %}from the first payment (close time not recorded){% endif %}.
+      {% if a.checkout.median_minutes is not none %}<br>Half of all payments were done within <strong>{{ a.checkout.median_minutes }} min</strong>, 90% within <strong>{{ a.checkout.p90_minutes }} min</strong>.{% endif %}</p>
+    <div class="chart" data-chart="d-checkout" data-format="count" data-label="Payments"></div>
+    <script type="application/json" id="d-checkout">{{ a.checkout.buckets|map(attribute='count')|list|zip_labels(a.checkout.buckets|map(attribute='label')|list)|tojson }}</script>
+  </section>
+  <section class="card">
+    <h3>Winning bid vs. fair market value</h3>
+    <p class="muted small">How many items sold below, at, or above their listed value. Lots of items under 75% can mean values were set too high, or the items needed more promotion.</p>
+    <div class="chart" data-chart="d-ratio" data-format="count" data-label="Items"></div>
+    <script type="application/json" id="d-ratio">{{ a.ratio_buckets|map(attribute='count')|list|zip_labels(a.ratio_buckets|map(attribute='label')|list)|tojson }}</script>
+  </section>
+  <section class="card">
+    <h3>Winning bids by table</h3>
+    <div class="chart" data-chart="d-tables" data-format="money" data-orient="h" data-label="Winning bids"></div>
+    <script type="application/json" id="d-tables">{{ a.tables|map(attribute='gross')|list|zip_labels(a.tables|map(attribute='name')|list, a.tables|map(attribute='sell_through')|list, 'Sell-through {}%')|tojson }}</script>
+    <details class="table-view"><summary>Show as table</summary>
+      <table class="table compact"><thead><tr><th>Table</th><th class="num">Items</th><th class="num">Sold</th><th class="num">Sell-through</th><th class="num">Winning bids</th></tr></thead>
+      <tbody>{% for t in a.tables %}<tr><td>{{ t.name }}</td><td class="num">{{ t['items'] }}</td><td class="num">{{ t.sold }}</td><td class="num">{{ t.sell_through }}%</td><td class="num">{{ t.gross|money }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+  </section>
+  <section class="card">
+    <h3>Collected by payment method</h3>
+    <div class="chart" data-chart="d-methods" data-format="money" data-orient="h" data-label="Collected"></div>
+    <script type="application/json" id="d-methods">{{ a.methods|map(attribute='cents')|list|zip_labels(a.methods|map(attribute='label')|list)|tojson }}</script>
+    <p class="muted small">{{ a.payments }} payment{{ 's' if a.payments != 1 }}, voided payments excluded.</p>
+  </section>
+</div>
+
+<div class="grid two">
+  <section class="card flush">
+    <h3 class="pad-h">Top items</h3>
+    <table class="table compact">
+      <thead><tr><th>#</th><th>Item</th><th class="num">Winning bid</th><th class="num">vs. value</th></tr></thead>
+      <tbody>{% for w in a.top_items %}<tr><td>{{ w.item.item_number }}</td><td>{{ w.item.title }}</td><td class="num">{{ w.amount_cents|money }}</td>
+        <td class="num">{% if w.item.value_cents %}{{ (100 * w.amount_cents / w.item.value_cents)|round|int }}%{% else %}–{% endif %}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No winners entered yet.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="card flush">
+    <h3 class="pad-h">Top bidders</h3>
+    <table class="table compact">
+      <thead><tr><th>Bidder</th><th class="num">Items</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for b in a.top_bidders %}<tr><td>#{{ b.member.bidder_number }} {{ b.member.user.name }}</td><td class="num">{{ b['items'] }}</td><td class="num">{{ b.cents|money }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No winners entered yet.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="card flush">
+    <h3 class="pad-h">Donors</h3>
+    <table class="table compact">
+      <thead><tr><th>Donor</th><th class="num">Items</th><th class="num">Value</th><th class="num">Raised</th></tr></thead>
+      <tbody>{% for d in a.top_donors %}<tr><td>{{ d.name }}</td><td class="num">{{ d.sold }}/{{ d['items'] }}</td><td class="num">{{ d.value|money }}</td><td class="num">{{ d.raised|money }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No donors listed on items.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="card flush">
+    <h3 class="pad-h">Unsold items ({{ a.unsold|length }})</h3>
+    <table class="table compact">
+      <tbody>{% for i in a.unsold[:15] %}<tr><td>{{ i.item_number }}</td><td>{{ i.title }}</td><td class="num">{{ i.starting_bid_cents|money }}</td></tr>
+      {% else %}<tr><td class="muted">Every item sold.</td></tr>{% endfor %}
+      {% if a.unsold|length > 15 %}<tr><td colspan="3" class="muted">…and {{ a.unsold|length - 15 }} more (see the CSV).</td></tr>{% endif %}</tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

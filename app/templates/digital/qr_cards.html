@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>QR cards · {{ event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='bidsheet.css') }}"></head>
+<body class="qr-print">
+<div class="toolbar">
+  <button onclick="window.print()">Print {{ items|length }} item card{{ 's' if items|length != 1 }} + join poster</button>
+  <a href="{{ url_for('events.items', event_id=event.id) }}">Back to items</a>
+</div>
+<section class="sheet poster">
+  <div class="org">{{ event.display_org }}</div>
+  <h1>{{ event.name }}</h1>
+  <p class="poster-lead">Bid from your phone</p>
+  <div class="poster-qr">{{ qr_svg(join_url, scale=9) }}</div>
+  <p>Scan to join and get your bidder number.<br>Then scan the code on any item to bid.</p>
+</section>
+<div class="cards">
+{% for item in items %}
+  <section class="qr-card">
+    <div class="qr-card-top"><span class="itemno-sm">#{{ item.item_number }}</span>{% if item.table_name %}<span>{{ item.table_name }}</span>{% endif %}</div>
+    <h2>{{ item.title }}</h2>
+    {% if item.description %}<p class="desc-sm">{{ item.description|truncate(140) }}</p>{% endif %}
+    <div class="qr-card-body">
+      <div class="qr-box">{{ qr_svg(item_qr_url(event, item), scale=4) }}</div>
+      <div class="qr-facts">
+        {% if item.value_cents %}<div>Value <b>{{ item.value_cents|money }}</b></div>{% endif %}
+        <div>Starting bid <b>{{ (item.starting_bid_cents or item.increment_cents)|money }}</b></div>
+        <div>Raise by <b>{{ item.increment_cents|money }}</b></div>
+        {% if item.donor %}<div class="muted-p">Donated by {{ item.donor }}</div>{% endif %}
+        <div class="scan">Scan to bid</div>
+      </div>
+    </div>
+  </section>
+{% endfor %}
+</div>
+</body></html>

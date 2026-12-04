@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf with context %}
+{% block title %}#{{ item.item_number }} {{ item.title }} · {{ event.name }}{% endblock %}
+{% block main_class %}container narrow bid-page{% endblock %}
+{% block content %}
+<div class="bid-head">
+  <a class="muted small" href="{{ url_for('events.items', event_id=event.id) }}">← All items</a>
+  <a class="muted small" href="{{ url_for('digital.my_bids', event_id=event.id) }}">My bids</a>
+</div>
+<section class="card bid-card" id="bid-card"
+         data-status-url="{{ url_for('digital.item_status', event_id=event.id, item_id=item.id) }}" data-poll="{{ poll }}">
+  <div class="muted small">Item #{{ item.item_number }}{% if item.table_name %} · {{ item.table_name }}{% endif %}</div>
+  <h1>{{ item.title }}</h1>
+  {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+  <div class="facts muted small">
+    {% if item.donor %}<span>Donated by {{ item.donor }}</span>{% endif %}
+    {% if item.value_cents %}<span>Value {{ item.value_cents|money }}</span>{% endif %}
+  </div>
+
+  <div class="current">
+    <div class="current-label" id="cur-label">{{ 'Current bid' if s.current else 'Starting bid' }}</div>
+    <div class="current-amount" id="cur-amount">{{ s.current_fmt or s.starting_fmt or s.next_min_fmt }}</div>
+    <div class="current-meta" id="cur-meta">{% if s.current %}bidder #{{ s.leader }} · {{ s.bids }} bid{{ 's' if s.bids != 1 }}{% else %}No bids yet{% endif %}</div>
+  </div>
+  <div id="you-status" class="you {{ 'you-lead' if s.you_lead else ('you-out' if s.you_bid else '') }}">
+    {% if s.you_lead %}You're winning!{% elif s.you_bid %}You've been outbid.{% endif %}
+  </div>
+
+  {% if open and member.bidder_number %}
+    <form method="post" class="bid-form" id="bid-form">
+      {{ csrf() }}
+      <div class="quick">
+        {% for q in quick %}<button class="btn {{ 'primary' if loop.first }} big quick-btn" name="amount" value="{{ '%.2f'|format(q/100) }}" data-amount="{{ q }}">Bid {{ q|money }}</button>{% endfor %}
+      </div>
+      <label class="custom">Or enter your own amount
+        <div class="lookup-row"><input name="amount" inputmode="decimal" placeholder="{{ '%.2f'|format(s.next_min/100) }}" id="custom-amount">
+          <button type="button" class="btn" id="custom-btn">Bid</button></div>
+      </label>
+      <p class="muted small">Minimum next bid: <strong id="next-min">{{ s.next_min_fmt }}</strong>. Bids are final.</p>
+    </form>
+  {% elif not member.bidder_number %}
+    <div class="flash flash-info">You need a bidder number to bid. Ask at the registration desk.</div>
+  {% else %}
+    <div class="flash flash-info">{% if event.status in ('setup',) %}Bidding hasn't opened yet.{% else %}Bidding is closed.{% endif %}</div>
+  {% endif %}
+  {% if remaining is not none %}<p class="countdown muted small">Bidding closes in <strong data-remaining="{{ remaining }}" class="js-countdown"></strong></p>{% endif %}
+</section>
+
+{% if history %}
+<section class="card">
+  <h3>Bid history</h3>
+  <table class="table compact">{% for b in history %}<tr><td class="num">{{ b.amount_cents|money }}</td><td>#{{ b.member.bidder_number }}{% if b.member_id == member.id %} (you){% endif %}</td>
+    <td class="muted small">{{ (b.created_at|local).strftime('%-I:%M %p') }}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='bid.js') }}"></script>{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}{% from "_macros.html" import stat with context %}
+{% block title %}Reports · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>All events</h1><p class="muted">Cross-event reporting for super users.</p></div>
+  <a class="btn small" href="{{ url_for('reports.cross_event_csv_view', **request.args) }}">Download CSV</a>
+</div>
+
+<form method="get" class="card filters">
+  <label>From <input type="date" name="from" value="{{ filters.date_from or '' }}"></label>
+  <label>To <input type="date" name="to" value="{{ filters.date_to or '' }}"></label>
+  <label>Organization
+    <select name="org"><option value="">All organizations</option>
+      {% for o in orgs %}<option value="{{ o }}" {{ 'selected' if o == filters.org }}>{{ o }}</option>{% endfor %}
+    </select></label>
+  <div class="actions"><button class="btn primary">Apply</button><a class="btn ghost" href="{{ url_for('reports.cross_event') }}">Reset</a></div>
+</form>
+
+{% set t = r.totals %}
+<section class="stats">
+  {{ stat('Events', t.events) }}
+  {{ stat('Winning bids', t.gross|money, t.sold ~ ' of ' ~ t['items'] ~ ' items sold') }}
+  {{ stat('Collected', t.collected|money) }}
+  {{ stat('Still owed', t.outstanding|money, 'before tax') }}
+  {{ stat('Sales tax collected', t.tax|money) }}
+  {{ stat('Sell-through', (t.sell_through ~ '%') if t.sell_through is not none else '–') }}
+  {{ stat('Winning bidders', t.winning_bidders, t.repeat_bidders ~ ' won at 2+ events') }}
+</section>
+
+<section class="card">
+  <h3>Winning bids by event</h3>
+  <div class="chart" data-chart="d-events" data-format="money" data-label="Winning bids"></div>
+  {% set ev_labels = [] %}{% for row in r.rows %}{% set _ = ev_labels.append(((row.event.starts_at or row.event.created_at).strftime('%b %Y'))) %}{% endfor %}
+  <script type="application/json" id="d-events">{{ r.rows|map(attribute='a.gross')|list|zip_labels(ev_labels, r.rows|map(attribute='event.name')|list, '{}')|tojson }}</script>
+</section>
+
+<section class="card flush">
+  <table class="table">
+    <thead><tr><th>Event</th><th>Date</th><th class="num">Items</th><th class="num">Sell-through</th><th class="num">Winning bids</th>
+      <th class="num">Collected</th><th class="num">Owed</th><th class="num">Tax</th><th class="num">Avg bid</th><th class="num">vs. value</th><th class="num">Bidders</th></tr></thead>
+    <tbody>
+    {% for row in r.rows %}{% set e = row.event %}{% set a = row.a %}
+      <tr>
+        <td><a href="{{ url_for('reports.event_page', event_id=e.id) }}">{{ e.name }}</a><div class="muted small">{{ e.display_org }}{% if e.tax_exempt %} · <span class="tag">Tax-free day</span>{% endif %}</div></td>
+        <td>{{ (e.starts_at or e.created_at).strftime('%b %-d, %Y') }}</td>
+        <td class="num">{{ a['items'] }}</td>
+        <td class="num">{{ (a.sell_through ~ '%') if a.sell_through is not none else '–' }}</td>
+        <td class="num">{{ a.gross|money }}</td><td class="num">{{ a.collected_total|money }}</td>
+        <td class="num">{{ a.outstanding|money }}</td><td class="num">{{ a.tax|money }}</td>
+        <td class="num">{{ a.avg_bid|money if a.avg_bid else '–' }}</td>
+        <td class="num">{{ (a.value_pct ~ '%') if a.value_pct is not none else '–' }}</td>
+        <td class="num">{{ a.bidders_won }}/{{ a.bidders_registered }}</td>
+      </tr>
+    {% else %}<tr><td colspan="11" class="muted center">No events match these filters.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="grid two">
+  <section class="card flush">
+    <h3 class="pad-h">Top bidders across events</h3>
+    <table class="table compact">
+      <thead><tr><th>Bidder</th><th class="num">Events</th><th class="num">Total won</th></tr></thead>
+      <tbody>{% for b in r.top_bidders %}<tr><td>{{ b.user.name }}<div class="muted small">{{ b.user.email }}</div></td><td class="num">{{ b.events }}</td><td class="num">{{ b.cents|money }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No winners yet.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="card flush">
+    <h3 class="pad-h">Top donors across events</h3>
+    <table class="table compact">
+      <thead><tr><th>Donor</th><th class="num">Events</th><th class="num">Raised</th></tr></thead>
+      <tbody>{% for d in r.top_donors %}<tr><td>{{ d.name }}</td><td class="num">{{ d.events }}</td><td class="num">{{ d.raised|money }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No donors listed on items.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h3>Tax-free days used</h3>
+  <p class="muted small">Events marked as a tax-free day, per organization and year. Texas limits how many of these a charity gets each year; check the current Comptroller rules.</p>
+  <table class="table compact">
+    <thead><tr><th>Organization</th><th>Year</th><th class="num">Tax-free events</th><th>Events</th></tr></thead>
+    <tbody>{% for x in r.tax_free %}<tr><td>{{ x.org }}</td><td>{{ x.year }}</td><td class="num">{{ x.count }}</td><td class="muted">{{ x.events|join(', ') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No events marked tax-free.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

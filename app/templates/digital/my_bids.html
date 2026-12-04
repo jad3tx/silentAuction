@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_macros.html" import event_nav with context %}
+{% block title %}My bids · {{ event.name }}{% endblock %}
+{% block content %}
+{{ event_nav(event, member, 'mybids') }}
+{% if remaining is not none %}<p class="muted">Bidding closes in <strong data-remaining="{{ remaining }}" class="js-countdown"></strong></p>{% endif %}
+<div class="card flush">
+<table class="table">
+  <thead><tr><th>#</th><th>Item</th><th class="num">Your best bid</th><th class="num">Current bid</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><strong>{{ r.item.item_number }}</strong></td><td>{{ r.item.title }}</td>
+      <td class="num">{{ r.my_max|money }}</td><td class="num">{{ r.s.current_fmt }}</td>
+      <td>{% if r.s.you_lead %}<span class="tag ok">{{ 'Winning' if open else 'Won' }}</span>{% else %}<span class="tag bad">Outbid</span>{% endif %}</td>
+      <td>{% if open and not r.s.you_lead %}<a class="btn tiny primary" href="{{ url_for('digital.bid_page', event_id=event.id, item_id=r.item.id) }}">Bid again</a>
+          {% else %}<a class="btn tiny" href="{{ url_for('digital.bid_page', event_id=event.id, item_id=r.item.id) }}">View</a>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="muted center">You haven't bid on anything yet. <a href="{{ url_for('events.items', event_id=event.id) }}">Browse items</a>.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='bid.js') }}"></script>{% endblock %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat %}
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav, stat with context %}
 {% block title %}{{ event.name }} · {{ site_name }}{% endblock %}
 {% block content %}
 {{ event_nav(event, member, 'overview') }}
@@ -53,7 +53,13 @@
     {% if member.bidder_number %}
       <h2>Your bidder number</h2>
       <div class="big-number">#{{ member.bidder_number }}</div>
+      {% if event.is_digital %}
+      <p class="muted">Scan the QR code on any item to bid from your phone, or browse everything here.</p>
+      <div class="actions"><a class="btn primary" href="{{ url_for('events.items', event_id=event.id) }}">Browse &amp; bid</a>
+        <a class="btn" href="{{ url_for('digital.my_bids', event_id=event.id) }}">My bids</a></div>
+      {% else %}
       <p class="muted">Write this number, your name, and your bid on the bid sheet next to each item.</p>
+      {% endif %}
       {% if my_wins %}
         <h3>Items you won</h3>
         <table class="table">
@@ -66,7 +72,11 @@
       <ol class="checklist">
         <li><a href="{{ url_for('events.new_item', event_id=event.id) }}">Add items</a> or <a href="{{ url_for('events.import_items', event_id=event.id) }}">paste a spreadsheet</a></li>
         <li><a href="{{ url_for('events.people', event_id=event.id) }}">Share with volunteers and bidders</a></li>
+        {% if event.is_digital %}
+        <li><a href="{{ url_for('digital.qr_cards', event_id=event.id) }}" target="_blank">Print QR cards</a> (plus a "join" poster for the entrance) and set up the <a href="{{ url_for('digital.displays', event_id=event.id) }}">table TVs</a></li>
+        {% else %}
         <li><a href="{{ url_for('events.bidsheets', event_id=event.id) }}" target="_blank">Print bid sheets</a> and <a href="{{ url_for('events.bidder_list', event_id=event.id) }}" target="_blank">the bidder list</a></li>
+        {% endif %}
         <li>At closing time: close bidding, <a href="{{ url_for('closeout.bulk_entry', event_id=event.id) }}">enter winners</a>, then <a href="{{ url_for('closeout.checkout', event_id=event.id) }}">run checkout</a></li>
       </ol>
     {% else %}

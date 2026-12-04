@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav with context %}
 {% block title %}{{ 'Add item' if is_new else 'Edit item' }} · {{ event.name }}{% endblock %}
 {% block content %}
 {{ event_nav(event, current_user.membership(event), 'items') }}

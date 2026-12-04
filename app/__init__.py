@@ -37,10 +37,16 @@ def create_app(config_class=None):
     from .auth import bp as auth_bp
     from .closeout import bp as closeout_bp
     from .events import bp as events_bp
+    from .digital import bp as digital_bp
+    from .reports import bp as reports_bp
+    from .reports import set_superuser
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(events_bp)
     app.register_blueprint(closeout_bp)
+    app.register_blueprint(reports_bp)
+    app.register_blueprint(digital_bp)
+    app.cli.add_command(set_superuser)
 
     app.jinja_env.filters["money"] = fmt_money
     app.jinja_env.filters["rate"] = fmt_rate
@@ -57,6 +63,18 @@ def create_app(config_class=None):
         return dt.replace(tzinfo=_tz.utc).astimezone(local_tz)
 
     app.jinja_env.filters["local"] = to_local
+
+    def zip_labels(values, labels, notes=None, note_fmt="{}"):
+        """Chart data: values + labels (+ optional per-bar note) -> [{label, value, note}]."""
+        out = []
+        for i, (v, lab) in enumerate(zip(values, labels)):
+            row = {"label": str(lab), "value": v or 0}
+            if notes is not None and notes[i] is not None:
+                row["note"] = note_fmt.format(notes[i])
+            out.append(row)
+        return out
+
+    app.jinja_env.filters["zip_labels"] = zip_labels
 
     @app.context_processor
     def inject_site():

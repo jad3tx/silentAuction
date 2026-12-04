@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav %}
+{% extends "base.html" %}{% from "_macros.html" import csrf, event_nav with context %}
 {% block title %}{{ 'New event' if is_new else 'Settings' }} · {{ site_name }}{% endblock %}
 {% block content %}
 {% if not is_new %}{{ event_nav(event, current_user.membership(event), 'settings') }}{% else %}<h1>New event</h1>{% endif %}
@@ -20,6 +20,16 @@
         This is one of the charity's tax-free days (no tax charged)</label>
     </div>
     <p class="muted small">Texas: 6.25% state plus up to 2% local, so 8.25% in most cities. Check the rate for the event's location. Tax is worked out at checkout from the settings above.</p>
+  </fieldset>
+
+  <fieldset class="span2">
+    <legend>Bidding</legend>
+    <label class="check"><input type="radio" name="bidding_mode" value="paper" {{ 'checked' if event.bidding_mode != 'digital' }}>
+      <span><strong>Paper bid sheets</strong>: guests write bids on sheets; volunteers enter the winners after close.</span></label>
+    <label class="check"><input type="radio" name="bidding_mode" value="digital" {{ 'checked' if event.bidding_mode == 'digital' }}>
+      <span><strong>Digital (QR codes)</strong>: guests scan an item's QR code and bid on their phone. Table TVs show live bids, and winners are filled in automatically when bidding closes.</span></label>
+    {% if not is_new and event.is_digital %}<p class="small"><a href="{{ url_for('digital.qr_cards', event_id=event.id) }}" target="_blank">Print QR cards</a> · <a href="{{ url_for('digital.displays', event_id=event.id) }}">Table TV displays</a></p>{% endif %}
+    <p class="muted small">With digital bidding, set <strong>Bidding closes</strong> above: bids stop automatically at that time, and TVs and phones count down to it. You still click <em>Close bidding</em> to start checkout.</p>
   </fieldset>
 
   <label>First bidder number
