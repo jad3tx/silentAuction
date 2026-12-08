@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .auth import normalize_email
 from .extensions import db
-from .models import Event, EventMember, Item, User, event_totals
+from .models import Event, EventMember, Item, User, event_totals, utcnow
 from .money import fmt_money, parse_int, parse_money, parse_rate
 from .permissions import event_access
 
@@ -45,6 +45,11 @@ def _apply_event_form(event, form):
     event.description = form.get("description", "").strip() or None
     event.location = form.get("location", "").strip() or None
     event.receipt_footer = form.get("receipt_footer", "").strip() or None
+    mode = form.get("bidding_mode", event.bidding_mode or "paper")
+    if mode in ("paper", "digital"):
+        event.bidding_mode = mode
+        if mode == "digital":
+            event.ensure_tokens()
     event.tax_exempt = bool(form.get("tax_exempt"))
     try:
         event.starts_at = _parse_dt(form.get("starts_at"))
@@ -132,6 +137,18 @@ def set_status(event_id):
     if status not in Event.STATUSES:
         abort(400)
     event.status = status
+    if status == "bidding" and event.is_digital:
+        event.ensure_tokens()
+    if status == "closed" and event.bidding_closed_at is None:
+        event.bidding_closed_at = utcnow()
+    if status == "closed" and event.is_digital:
+        from .digital import finalize_digital_winners
+
+        n = finalize_digital_winners(event, current_user)
+        if n:
+            flash(f"{n} winning bid{'s' if n != 1 else ''} filled in from digital bids.", "success")
+    elif status in ("setup", "bidding"):
+        event.bidding_closed_at = None  # reopened: the clock restarts at the next close
     db.session.commit()
     flash(f"Event is now: {event.status_label}.", "success")
     return redirect(url_for("events.overview", event_id=event.id))
